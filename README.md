@@ -5,6 +5,8 @@
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-red.svg)](https://pytorch.org/)
 [![XLM-RoBERTa](https://img.shields.io/badge/Model-XLM--RoBERTa-green.svg)](https://huggingface.co/FacebookAI/xlm-roberta-base)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1heAgSMTuo9JHYVHR3TFaOr18Q-anHCs_)
+[![Notebook](https://img.shields.io/badge/Notebook-Interlingua__II.ipynb-orange.svg)](./Interlingua_II.ipynb)
 
 ---
 
@@ -140,29 +142,58 @@ The key insight is that MNRL's **in-batch negative mining** with a batch size of
 
 ### Embedding Space Visualization
 
-Our analysis reveals striking differences in how each approach organizes the multilingual embedding space:
+Our analysis reveals striking differences in how each approach organizes the multilingual embedding space. The t-SNE visualizations below show 500 sentences (100 phrases × 5 languages), where each point represents a sentence and colors indicate languages: **EN (Red)**, **ES (Blue)**, **GN (Green)**, **QU (Orange)**, **NA (Purple)**. Gray lines connect translation-equivalent sentences across languages.
 
-![Interlingua Visualization](./results/tsne_interlingua.png)
-*t-SNE visualization of sentence embeddings across 5 languages. Each point represents a sentence; colors indicate languages (EN=Red, ES=Blue, GN=Green, QU=Orange, NA=Purple). Lines connect translation-equivalent sentences.*
+---
 
-**Base Model (No Fine-tuning):**
-- Embeddings cluster primarily by **language** rather than semantics
-- Translation pairs are scattered across the space
+#### Base Model (No Fine-tuning)
+
+![Base Model t-SNE](./base_tsne.png)
+
+The base XLM-RoBERTa model exhibits clear **language-based clustering**:
+- Each language forms a distinct, isolated cluster in embedding space
+- English (red) clusters in the upper-left, Spanish (blue) in the center-left, Guarani (green) in the center, Quechua (orange) in the lower-right, and Nahuatl (purple) on the right
+- The gray lines connecting translation pairs span across the entire visualization, indicating that semantically equivalent sentences are **far apart** in the embedding space
+- The model has learned language identity, not semantic meaning
 - Average translation pair distance: 0.104
-- Translation coherence ratio: 1.00 (no discrimination)
+- Translation coherence ratio: 1.00 (no discrimination between translations and non-translations)
 
-**Contrastive Learning:**
-- Exhibits **embedding collapse**: all embeddings converge to nearly identical representations
+---
+
+#### Contrastive Learning
+
+![Contrastive Learning t-SNE](./cl_tsne.png)
+
+The contrastive learning approach produces a **scattered, unstructured** embedding space:
+- Embeddings are distributed uniformly across the space with no clear clustering pattern
+- Neither language-based nor semantic clustering is evident
+- The model has partially collapsed—while not mapping everything to a single point, it has lost the ability to meaningfully organize representations
+- Gray lines connecting translations still span large distances, showing poor alignment
 - Average intra-language distance: 0.000
-- All sentences map to essentially the same point
-- Translation coherence ratio: 1.00 (trivial—everything is identical)
+- Translation coherence ratio: 1.00 (no meaningful discrimination)
 
-**Multiple Negative Ranking Loss:**
-- Clear **semantic clustering**: translation-equivalent sentences across all 5 languages cluster together
-- Distinct separation between different semantic concepts
+**Why did this happen?** The 1:1 positive-to-negative ratio provides insufficient contrastive signal. The model satisfies the loss by collapsing representations rather than learning discriminative features.
+
+---
+
+#### Multiple Negative Ranking Loss (MNRL)
+
+![Multiple Negative Ranking t-SNE](./mnr_tsne.png)
+
+The MNRL model demonstrates clear **semantic clustering**—the hallmark of Interlingua emergence:
+- Translation-equivalent sentences from all 5 languages now cluster together in tight groups
+- The gray lines connecting translations are **dramatically shorter**, showing that semantically equivalent sentences are now close in embedding space regardless of source language
+- Distinct separation exists between different semantic concepts (phrases)
+- Languages are intermixed within semantic clusters rather than forming separate language islands
 - Average translation pair distance: 0.868 (tight clusters)
-- Average cross-phrase similarity: 0.149 (strong separation)
-- **Translation coherence ratio: 3.737** (translations 3.74x more similar than non-translations)
+- Average cross-phrase similarity: 0.149 (strong separation between different meanings)
+- **Translation coherence ratio: 3.737** (translations are 3.74× more similar than non-translations)
+
+**This is Interlingua evidence:** The model has learned a language-agnostic representation where sentences with the same meaning—regardless of whether they're in English, Spanish, Guarani, Quechua, or Nahuatl—occupy the same region of embedding space.
+
+---
+
+> **Interactive Visualizations:** For 3D interactive plots and additional analysis, open the notebook in [Google Colab](https://colab.research.google.com/drive/1heAgSMTuo9JHYVHR3TFaOr18Q-anHCs_).
 
 ### Quantitative Analysis
 
@@ -281,8 +312,13 @@ interlingua/
 ├── Interlingua_CS_479.ipynb      # Course submission version
 ├── Interlingua_Pro_Max_Plus.ipynb # Enhanced ContrastiveLoss implementation
 ├── InterlinguaPresentation.pdf   # Project presentation slides
+├── base_tsne.png                 # t-SNE visualization: Base XLM-R embeddings
+├── cl_tsne.png                   # t-SNE visualization: Contrastive Learning
+├── mnr_tsne.png                  # t-SNE visualization: MNRL (Interlingua evidence)
 └── README.md                     # This file
 ```
+
+**Primary Notebook:** [Interlingua_II.ipynb](./Interlingua_II.ipynb) — Contains the full MNRL training pipeline, analysis, and interactive 3D visualizations.
 
 ### Data Format
 
